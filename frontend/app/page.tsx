@@ -4,6 +4,7 @@ import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "
 import AgentChat from "./components/AgentChat";
 import CipDataSection from "./components/CipDataSection";
 import MarketingDeck from "./components/MarketingDeck";
+import SalesDashboard from "./components/SalesDashboard";
 
 type Department = "marketing" | "sales" | "product";
 type Algorithm = "composite" | "heat" | "growth" | "predict";
@@ -466,6 +467,7 @@ export default function Home() {
             </div>
             <p className="data-disclaimer">Google Trends 指數為 0–100 的相對搜尋熱度，不等同實際搜尋量；跨字詞比較應以共同基準詞校正。本 MVP 依附檔週頻資料彙整，資料截至 2026/08/09。</p>
           </section>
+        </>}
         </div>
       </section>
 
