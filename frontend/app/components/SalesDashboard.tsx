@@ -103,7 +103,7 @@ const MARKET_FILTERS: Array<{ key: MarketFilter; label: string }> = [
 ];
 const MARKET_PAGE_SIZE = 18;
 const DEFAULT_CATHAY_CODE = [...source.products]
-  .filter(product => product.issuer === "國泰")
+  .filter(product => product.issuer === "國泰" && product.topicStatus !== "資料不足")
   .sort((left, right) => (right.shortHeat ?? -1) - (left.shortHeat ?? -1))[0]?.code ?? "";
 
 function validNumbers(values: Array<number | null>) {
@@ -310,20 +310,24 @@ export default function SalesDashboard() {
     () => source.keywords.map(keyword => ({ ...keyword, analysis: analyzeKeyword(keyword, period) })),
     [period],
   );
+  const visibleKeywords = useMemo(
+    () => enrichedKeywords.filter(keyword => keyword.analysis.status !== "資料不足"),
+    [enrichedKeywords],
+  );
 
   const dimensionSummaries = useMemo(() => source.dimensions.map(item => {
-    const keywords = enrichedKeywords.filter(keyword => keyword.dimensionCode === item.code);
+    const keywords = visibleKeywords.filter(keyword => keyword.dimensionCode === item.code);
     return {
       ...item,
       total: keywords.length,
       highs: keywords.filter(keyword => keyword.analysis.periodHigh).length,
       rising: keywords.filter(keyword => keyword.analysis.upStreak >= 3).length,
     };
-  }), [enrichedKeywords]);
+  }), [visibleKeywords]);
 
   const marketKeywords = useMemo(() => {
     const normalized = marketQuery.trim().toLocaleLowerCase("zh-TW");
-    return enrichedKeywords
+    return visibleKeywords
       .filter(keyword => dimension === "ALL" || keyword.dimensionCode === dimension)
       .filter(keyword => !normalized || keyword.name.toLocaleLowerCase("zh-TW").includes(normalized))
       .filter(keyword => {
@@ -335,16 +339,16 @@ export default function SalesDashboard() {
         return true;
       })
       .sort((left, right) => (right.analysis.percentile ?? -1) - (left.analysis.percentile ?? -1) || left.id.localeCompare(right.id));
-  }, [dimension, enrichedKeywords, marketFilter, marketQuery]);
+  }, [dimension, marketFilter, marketQuery, visibleKeywords]);
 
   const marketTotalPages = Math.max(1, Math.ceil(marketKeywords.length / MARKET_PAGE_SIZE));
   const safeMarketPage = Math.min(marketPage, marketTotalPages);
   const visibleMarketKeywords = marketKeywords.slice((safeMarketPage - 1) * MARKET_PAGE_SIZE, safeMarketPage * MARKET_PAGE_SIZE);
   const selectedKeyword = marketKeywords.find(keyword => keyword.id === selectedKeywordId) ?? marketKeywords[0] ?? null;
 
-  const categorizedQuestions = useMemo(() => enrichedKeywords
+  const categorizedQuestions = useMemo(() => visibleKeywords
     .map(keyword => ({ ...keyword, questionCategory: questionCategoryOf(keyword) }))
-    .filter((keyword): keyword is EnrichedKeyword & { questionCategory: QuestionCategory } => keyword.questionCategory !== null), [enrichedKeywords]);
+    .filter((keyword): keyword is EnrichedKeyword & { questionCategory: QuestionCategory } => keyword.questionCategory !== null), [visibleKeywords]);
 
   const questionSummaries = useMemo(() => QUESTION_CATEGORIES.map(category => {
     const keywords = categorizedQuestions.filter(keyword => keyword.questionCategory === category);
@@ -361,13 +365,16 @@ export default function SalesDashboard() {
 
   const topicBase = useMemo(() => {
     const normalized = topicQuery.trim().toLocaleLowerCase("zh-TW");
-    return enrichedKeywords
+    return visibleKeywords
       .filter(keyword => !normalized || keyword.name.toLocaleLowerCase("zh-TW").includes(normalized))
       .sort((left, right) => (right.analysis.percentile ?? -1) - (left.analysis.percentile ?? -1));
-  }, [enrichedKeywords, topicQuery]);
+  }, [topicQuery, visibleKeywords]);
   const topicRows = lifecycle === "ALL" ? topicBase : topicBase.filter(keyword => keyword.analysis.lifecycle === lifecycle);
 
-  const cathayProducts = useMemo(() => source.products.filter(product => product.issuer === "國泰"), []);
+  const cathayProducts = useMemo(
+    () => source.products.filter(product => product.issuer === "國泰" && product.topicStatus !== "資料不足"),
+    [],
+  );
   const visibleCathayProducts = useMemo(() => {
     const normalized = productQuery.trim().toLocaleLowerCase("zh-TW");
     return cathayProducts
@@ -381,13 +388,14 @@ export default function SalesDashboard() {
   const peerTypeMeta = source.etfTypes.find(item => item.code === peerType) ?? null;
   const peerProducts = useMemo(() => peerType === null ? [] : source.products
     .filter(product => product.etfTypeCodes.includes(peerType))
+    .filter(product => product.topicStatus !== "資料不足")
     .sort((left, right) => (right.shortHeat ?? -1) - (left.shortHeat ?? -1)), [peerType]);
 
   const turningGroups = [
-    { title: "本週新進連續上升", note: "本週第一次達到連續3週上升", items: enrichedKeywords.filter(keyword => keyword.analysis.upStreak === 3) },
-    { title: `創${selectedPeriod.label}新高`, note: "最新 Raw GT 高於期間內先前各週", items: enrichedKeywords.filter(keyword => keyword.analysis.periodHigh) },
-    { title: "持續升溫", note: "目前已連續4週以上上升", items: enrichedKeywords.filter(keyword => keyword.analysis.upStreak >= 4) },
-    { title: "近期轉弱", note: "目前已連續2週以上下降", items: enrichedKeywords.filter(keyword => keyword.analysis.downStreak >= 2) },
+    { title: "本週新進連續上升", note: "本週第一次達到連續3週上升", items: visibleKeywords.filter(keyword => keyword.analysis.upStreak === 3) },
+    { title: `創${selectedPeriod.label}新高`, note: "最新 Raw GT 高於期間內先前各週", items: visibleKeywords.filter(keyword => keyword.analysis.periodHigh) },
+    { title: "持續升溫", note: "目前已連續4週以上上升", items: visibleKeywords.filter(keyword => keyword.analysis.upStreak >= 4) },
+    { title: "近期轉弱", note: "目前已連續2週以上下降", items: visibleKeywords.filter(keyword => keyword.analysis.downStreak >= 2) },
   ];
 
   function changePeriod(nextPeriod: PeriodKey) {
