@@ -185,20 +185,18 @@ export default function Home() {
   const [department, setDepartment] = useState<Department>("marketing");
   const [marketCategory, setMarketCategory] = useState<EtfCategory>("主動式ETF");
   const [cloudPeriod, setCloudPeriod] = useState<CloudPeriod>("近 3 個月");
-  const [category, setCategory] = useState("全部");
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Keyword>(keywordData[13]);
-  const [customKeywords, setCustomKeywords] = useState<Keyword[]>([]);
+  const [customKeywords, setCustomKeywords] = useState<Keyword[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem("cathay-trend-keywords");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [newKeyword, setNewKeyword] = useState("");
   const [toast, setToast] = useState("");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("cathay-trend-keywords");
-      if (saved) setCustomKeywords(JSON.parse(saved));
-    } catch { /* local-only enhancement */ }
-  }, []);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -208,7 +206,6 @@ export default function Home() {
   }, [modalOpen]);
 
   const allKeywords = useMemo(() => [...keywordData, ...customKeywords], [customKeywords]);
-  const filtered = useMemo(() => allKeywords.filter(item => (category === "全部" || item.category === category) && item.name.toLowerCase().includes(query.toLowerCase())), [allKeywords, category, query]);
   const currentDepartment = departments[department];
   const marketProfile = categoryProfiles[marketCategory];
   const marketRanking = useMemo(() => [...marketProfile.keywords].sort((a,b)=>b.z-a.z), [marketProfile]);
@@ -220,7 +217,7 @@ export default function Home() {
     if (!name || allKeywords.some(item=>item.name===name)) return;
     const item: Keyword = { name, heat: 0, growth: 0, latest: 0, peak: 0, category: "需求", custom: true };
     const next = [...customKeywords, item];
-    setCustomKeywords(next); localStorage.setItem("cathay-trend-keywords", JSON.stringify(next)); setSelected(item); setNewKeyword(""); setModalOpen(false); showToast(`已新增「${name}」`);
+    setCustomKeywords(next); localStorage.setItem("cathay-trend-keywords", JSON.stringify(next)); setNewKeyword(""); setModalOpen(false); showToast(`已新增「${name}」`);
   }
   function exportCsv() {
     const header = "關鍵字,分類,近13週熱度,動能%,最新值,峰值\n";
@@ -228,30 +225,13 @@ export default function Home() {
     const url = URL.createObjectURL(new Blob(["﻿"+header+body], {type:"text/csv;charset=utf-8"}));
     const link = document.createElement("a"); link.href=url; link.download="ETF_Trend_Radar_2026-08-09.csv"; link.click(); URL.revokeObjectURL(url); showToast("報告已匯出");
   }
-  function positionFor(item: Keyword, index: number) {
-    const shortTermHeat = Math.max(0, Math.min(100, item.latest));
-    const longTermHeat = Math.max(0, Math.min(100, item.heat));
-    const totalHeat = shortTermHeat + longTermHeat;
-    const longTermShare = totalHeat === 0 ? .5 : longTermHeat / totalHeat;
-    const x = Math.max(8, Math.min(92, 8 + longTermShare * 84 + ((index % 5) - 2) * .8));
-    const y = 88 - longTermHeat * .76;
-    const size = 28 + Math.sqrt(Math.max(1,item.heat)) * 6.3;
-    return { left:`${x}%`, top:`${Math.max(8,Math.min(88,y))}%`, width:`${size}px`, height:`${size}px`, zIndex:Math.round(size) };
-  }
-  function inspectMarketKeyword(item: MarketKeyword) {
-    const existing = allKeywords.find(keyword => keyword.name === item.name);
-    setSelected(existing || { name:item.name, heat:Math.round(item.recent), growth:Math.round(item.z*10), latest:Math.round(item.recent), peak:100, category:"需求" });
-    document.getElementById("trend-map")?.scrollIntoView({behavior:"smooth"});
-  }
-
   return (
     <main className="app-shell">
       <aside className="sidebar">
         <div className="brand-mark"><span className="brand-title">CIP 小樹洞</span></div>
         <nav aria-label="部門儀表板">
           {(Object.keys(departments) as Department[]).map(key=><button key={key} className={department===key?"active":""} onClick={()=>setDepartment(key)}><i>{key==="marketing"?"M":key==="sales"?"S":"P"}</i><span>{departments[key].label}<small>{departments[key].kicker}</small></span></button>)}
-          <button onClick={()=>document.getElementById("trend-map")?.scrollIntoView({behavior:"smooth"})}><i>⌁</i><span>趨勢雷達<small>50 組關鍵字</small></span></button>
-          <button onClick={()=>setModalOpen(true)}><i>＋</i><span>關鍵字管理<small>本機資料</small></span></button>
+          <button className="keyword-action" onClick={()=>setModalOpen(true)}><i>＋</i><span>關鍵字管理<small>本機資料</small></span></button>
         </nav>
         <div className="sidebar-status"><span className="status-light" /><div><b>資料已同步</b><small>更新至 2026.08.09</small></div></div>
       </aside>
@@ -259,7 +239,7 @@ export default function Home() {
       <section className="workspace">
         <header className="topbar">
           <div className="breadcrumb"><span>ETF 專區</span><b>›</b>Google Trends 決策台<b>›</b>{currentDepartment.label}</div>
-          <div className="top-actions"><button aria-label="搜尋" onClick={()=>document.getElementById("keyword-search")?.focus()}>⌕</button><button onClick={exportCsv}>匯出報告 <span>↗</span></button><div className="avatar">RP</div></div>
+          <div className="top-actions">{department === "sales" && <button className="search-action" aria-label="搜尋" onClick={()=>document.getElementById("keyword-search")?.focus()}>⌕</button>}<button className="export-action" onClick={exportCsv}>匯出報告 <span>↗</span></button><div className="avatar">RP</div></div>
         </header>
 
         <div className="content">
@@ -269,29 +249,6 @@ export default function Home() {
           </section>
 
           <CipDataSection />
-
-          <section className="bubble-panel" id="trend-map">
-            <div className="section-heading bubble-heading"><div><span className="eyebrow">ALL KEYWORDS · SAME MOMENT</span><h2>ETF 關鍵字宇宙</h2><p>泡泡大小＝近 13 週熱度｜水平＝短期／長期熱度傾向｜垂直＝熱度高低</p></div><button className="add-keyword" onClick={()=>setModalOpen(true)}>＋ 新增關鍵字</button></div>
-            <div className="filter-row">
-              <div className="category-tabs">{["全部","需求","代號","同業","洞察"].map(x=><button key={x} className={category===x?"active":""} onClick={()=>setCategory(x)}>{x}</button>)}</div>
-              <label className="search-box">⌕<input id="keyword-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋 50 組關鍵字" /></label>
-            </div>
-            <div className="bubble-layout">
-              <div className="bubble-stage">
-                <div className="axis-y"><span>熱度高</span><span>熱度低</span></div><div className="axis-x"><span>短期</span><span>長期</span></div>
-                <div className="quadrant q1">短期高熱</div><div className="quadrant q2">長期高熱</div><div className="quadrant q3">短期低熱</div><div className="quadrant q4">長期低熱</div>
-                {filtered.map((item,index)=><button key={item.name} className={`bubble ${item.category} ${selected.name===item.name?"selected":""} ${item.heat===0?"dormant":""}`} style={positionFor(item,index)} onClick={()=>setSelected(item)} title={`${item.name}｜短期熱度 ${item.latest}｜長期熱度 ${item.heat}`}><span>{item.name}</span><b>{item.heat}</b></button>)}
-                {filtered.length===0&&<div className="empty-state">找不到符合的關鍵字</div>}
-              </div>
-              <aside className="insight-panel">
-                <div className="insight-top"><span className="tag">{selected.category}</span><small>INSIGHT / 01</small></div><h3>{selected.name}</h3><p className="insight-summary">{selected.custom?"新關鍵字已加入追蹤清單，串接資料庫後將自動取得 Google Trends 指數。":selected.growth>50?"搜尋動能正快速升溫，適合先建立內容卡位，並觀察是否延續兩個週期。":selected.heat>30?"目前仍有明顯搜尋需求，適合作為比較頁、業務話術與搜尋廣告的主要入口。":"屬於長尾或事件型訊號，建議搭配產品檔期觀察，不單獨重押預算。"}</p>
-                <div className="insight-metrics"><div><span>短期熱度</span><b>{selected.latest}</b></div><div><span>長期熱度</span><b>{selected.heat}</b></div><div><span>動能</span><b className={selected.growth>=0?"positive":"negative"}>{selected.growth>=0?"+":""}{selected.growth}%</b></div></div>
-                <div className="signal-list"><div><i className="signal green" /><span><b>搜尋意圖</b><small>{selected.name.includes("績效")?"驗證型":selected.name.includes("持股")||selected.name.includes("換股")?"研究型":"探索型"}</small></span></div><div><i className="signal yellow" /><span><b>建議內容</b><small>{selected.category==="同業"?"同業比較卡":selected.category==="洞察"?"深度解讀":"新手選擇指南"}</small></span></div><div><i className="signal blue" /><span><b>優先渠道</b><small>產品情報站</small></span></div></div>
-                <button className="primary-action" onClick={()=>showToast(`已將「${selected.name}」加入下月策略`)}>加入下月策略 <span>＋</span></button>
-              </aside>
-            </div>
-            <p className="data-disclaimer">Google Trends 指數為 0–100 的相對搜尋熱度，不等同實際搜尋量；跨字詞比較應以共同基準詞校正。本 MVP 依附檔週頻資料彙整，資料截至 2026/08/09。</p>
-          </section>
 
           {department === "product" && <EtfProductTable />}
         </>}
