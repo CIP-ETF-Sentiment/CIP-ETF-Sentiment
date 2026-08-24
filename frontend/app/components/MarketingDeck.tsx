@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
 import productDataset from "@/public/data/etf-products.json";
 import type { KeywordSeries } from "@/app/lib/trends.server";
 import styles from "./MarketingDeck.module.css";
 
 type Workspace = "national" | "cathay";
-type SourceMode = "real" | "mixed" | "mock";
 type CsvRow = Record<string, string>;
 type RegionValue = number | "<1" | null;
 
@@ -93,13 +91,6 @@ const CATEGORY_SLUG: Record<string, string> = {
   主動: "active_etf",
   債券: "bond_etf",
   產業: "sector_etf",
-};
-const CATEGORY_ACCENTS: Record<string, string> = {
-  高股息: "#df8725",
-  市值: "#4e83b7",
-  主動: "#58a942",
-  債券: "#786eb0",
-  產業: "#b65e54",
 };
 const STAGE_ORDER = [
   "01 探索／理解主題",
@@ -346,16 +337,6 @@ function CityBars({ values, selectedCity, onSelect, compact = false }: {
   );
 }
 
-function DataBadge({ source }: { source: SourceMode }) {
-  const label = source === "real" ? "正式資料" : source === "mixed" ? "正式＋示意" : "示意資料";
-  return <span className={`${styles.dataBadge} ${styles[`dataBadge${source}`]}`}>{label}</span>;
-}
-
-function CoverageBadge({ count, quality }: { count: number; quality?: string }) {
-  const state = count >= 6 ? "complete" : count >= 3 ? "partial" : "insufficient";
-  return <span className={`${styles.coverageBadge} ${styles[`coverage${state}`]}`}>{count}/6 都{quality ? ` · ${quality}` : ""}</span>;
-}
-
 function TrendMiniChart({ series }: { series: KeywordSeries }) {
   const points = series.points.slice(-26);
   const validValues = points.flatMap((point) => point.value === null ? [] : [point.value]);
@@ -557,7 +538,6 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
   const uniqueKeywordCount = useMemo(() => new Set(zScoreRows.map((row) => row.keyword)).size, [zScoreRows]);
   const drawerRows = useMemo(() => drawerGroup ? categoryZRows.filter((row) => row.group === drawerGroup).sort((a, b) => (b.recentZ ?? -Infinity) - (a.recentZ ?? -Infinity)) : [], [categoryZRows, drawerGroup]);
   const activeDrawerRow = drawerRows.find((row) => row.keyword === drawerKeyword) ?? drawerRows[0];
-  const drawerRegional = activeDrawerRow ? exactRegionalByKeyword.get(activeDrawerRow.keyword) : undefined;
   const trendKey = activeDrawerRow ? `${CATEGORY_SLUG[category]}\u0000${activeDrawerRow.keyword}` : "";
   const activeTrend = trendResource?.key === trendKey ? trendResource : null;
 
@@ -634,8 +614,8 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
   return (
     <div className={styles.dashboard}>
       <div className={styles.workspaceTabs} role="tablist" aria-label="行銷分析工作台">
-        <button role="tab" aria-selected={workspace === "national"} className={workspace === "national" ? styles.workspaceTabActive : ""} onClick={() => setWorkspace("national")}>全台關鍵字雷達</button>
-        <button role="tab" aria-selected={workspace === "cathay"} className={workspace === "cathay" ? styles.workspaceTabActive : ""} onClick={() => setWorkspace("cathay")}>國泰 ETF 區域雷達</button>
+        <button role="tab" aria-selected={workspace === "national"} className={workspace === "national" ? styles.workspaceTabActive : ""} onClick={() => setWorkspace("national")}><i>01</i><span><b>全台關鍵字雷達</b><small>市場與區域需求</small></span></button>
+        <button role="tab" aria-selected={workspace === "cathay"} className={workspace === "cathay" ? styles.workspaceTabActive : ""} onClick={() => setWorkspace("cathay")}><i>02</i><span><b>國泰 ETF 區域雷達</b><small>產品與城市洞察</small></span></button>
       </div>
 
       {workspace === "national" ? (
@@ -656,11 +636,10 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeader}>
               <div><span className={styles.sectionNo}>02｜五類 ETF 機會總覽</span><h2>各類近期最強的共同群組</h2></div>
-              <div className={styles.sourceLegend}><DataBadge source="real" />Recent_Z 主檔；類別色只作辨識，橘、綠維持主要操作色</div>
             </div>
             <div className={styles.categoryGrid}>
               {categorySummaries.map((item) => (
-                <button key={item.category} className={`${styles.categoryCard} ${category === item.category ? styles.categoryCardActive : ""}`} style={{ borderTopColor: CATEGORY_ACCENTS[item.category] } as CSSProperties} onClick={() => { setCategory(item.category); setSelectedGroup("全部分析群組"); setSelectedKeyword(""); setDrawerGroup(null); }}>
+                <button key={item.category} className={`${styles.categoryCard} ${category === item.category ? styles.categoryCardActive : ""}`} onClick={() => { setCategory(item.category); setSelectedGroup("全部分析群組"); setSelectedKeyword(""); setDrawerGroup(null); }}>
                   <span>{item.category} ETF</span><strong>{item.bestGroup}</strong><small>前五升溫詞平均 {formatScore(item.score)}</small><span className={styles.cardCount}>{item.validCount} 個有效詞</span>
                 </button>
               ))}
@@ -702,7 +681,6 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
           <section className={`${styles.sectionCard} ${styles.filterPanel}`}>
             <div className={styles.sectionHeader}>
               <div><span className={styles.sectionNo}>05｜篩選與資料涵蓋率</span><h2>先定義要觀察的訊號</h2></div>
-              <span className={styles.updatePill}>附件整合主檔 · 缺值不補 0</span>
             </div>
             <div className={styles.filterGrid}>
               <label>ETF 類別
@@ -734,13 +712,13 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
 
           <div className={styles.mapColumns}>
             <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>06｜六都 Regional Interest</span><h2>{activeNationalRow?.keyword ?? "目前條件無可用關鍵字"}</h2></div>{activeNationalRow && <CoverageBadge count={activeNationalRow.availableCount} quality={activeNationalRow.quality} />}</div>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>06｜六都 Regional Interest</span><h2>{activeNationalRow?.keyword ?? "目前條件無可用關鍵字"}</h2></div></div>
               {activeNationalRow ? <TaiwanMap values={nationalRegions} selectedCity={selectedCity} onSelect={setSelectedCity} /> : <div className={styles.emptyMap}><span>沒有符合條件的地區資料</span><p>可降低 Recent_Z 門檻或切換共同群組。資料不足不會以假值補上。</p></div>}
               <p className={styles.dataNote}>地圖只比較同一關鍵字在六都的相對 Interest。原始資料的「&lt;1」保留顯示；空白代表資料不足，不等於 0。</p>
             </section>
 
             <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>07｜需求 × 地區解讀</span><h2>{activeNationalRow?.zScore?.group ?? "等待篩選"}</h2></div><DataBadge source="real" /></div>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>07｜需求 × 地區解讀</span><h2>{activeNationalRow?.zScore?.group ?? "等待篩選"}</h2></div></div>
               <div className={styles.regionKpis}>
                 <div><span>Recent_Z</span><b>{formatScore(activeNationalRow?.zScore?.recentZ)}</b><small>{statusFor(activeNationalRow?.zScore?.recentZ)}</small></div>
                 <div><span>近 3 月 Mean</span><b>{formatMean(activeNationalRow?.zScore?.recentMean)}</b><small>需求強度，不是地區值</small></div>
@@ -748,7 +726,7 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
                 <div><span>資料涵蓋</span><b>{activeNationalRow ? `${activeNationalRow.availableCount}/6 都` : "—"}</b><small>{activeNationalRow?.coverage || "資料不足"}</small></div>
               </div>
               <CityBars values={nationalRegions} selectedCity={selectedCity} onSelect={setSelectedCity} />
-              {activeNationalRow && <div className={styles.insightBox}><span>區域行銷提示</span><p>「{activeNationalRow.keyword}」近期為 <b>{statusFor(activeNationalRow.zScore?.recentZ)}</b>，六都中以 <b>{nationalTopCity}</b> 相對最高；目前選取 <b>{selectedCity}</b>（Interest {formatRegion(nationalRegions[selectedCity])}）。可依「{activeNationalRow.zScore?.group}」規劃素材，但不可把 Interest 當成搜尋量。</p><button onClick={() => onToast(`已將「${activeNationalRow.keyword} × ${selectedCity}」加入行銷行動`)}>＋ 加入本週行動</button></div>}
+              {activeNationalRow && <div className={styles.insightBox}><span>區域行銷提示</span><p>「{activeNationalRow.keyword}」近期為 <b>{statusFor(activeNationalRow.zScore?.recentZ)}</b>，六都中以 <b>{nationalTopCity}</b> 相對最高；目前選取 <b>{selectedCity}</b>（Interest {formatRegion(nationalRegions[selectedCity])}）。可依「{activeNationalRow.zScore?.group}」規劃素材，但不可把 Interest 當成搜尋量。</p></div>}
             </section>
           </div>
         </>
@@ -760,7 +738,7 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
           </section>
 
           <section className={styles.sectionCard}>
-            <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>02｜選擇國泰 ETF</span><h2>商品選擇</h2></div><span className={styles.updatePill}>商品指標更新 {metricsDataset.updatedAt}</span></div>
+            <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>02｜選擇國泰 ETF</span><h2>商品選擇</h2></div></div>
             <div className={styles.productFilters}>{productCategories.map((item) => <button key={item} className={productCategory === item ? styles.filterActive : ""} onClick={() => { setProductCategory(item); setSelectedProductCode(""); setSelectedFacet(""); setSelectedProductKeyword(""); }}>{item}</button>)}</div>
             <div className={styles.productSelectorRow}>
               <select className={styles.productSelect} value={activeProduct?.code ?? ""} onChange={(event) => { setSelectedProductCode(event.target.value); setSelectedFacet(""); setSelectedProductKeyword(""); }}>
@@ -775,27 +753,27 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
           <section className={styles.sectionCard}>
             <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>03｜商品基本面</span><h2>{activeProduct?.code}｜{activeProduct?.name}</h2><p className={styles.subheading}>{activeProduct?.officialCategory} · {activeProduct?.marketingCategory}</p></div></div>
             <div className={styles.metricGrid}>
-              <div><span>AUM</span><b>{formatAum(displayedAum)}</b><DataBadge source={productMetric?.aum == null ? "mock" : "real"} /></div>
-              <div><span>AUM MoM</span><b className={displayedAumMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedAumMom)}</b><DataBadge source={productMetric?.aumMom == null ? "mock" : "real"} /></div>
-              <div><span>受益人數</span><b>{mockBeneficiaries.toLocaleString("zh-TW")}</b><DataBadge source="mock" /></div>
-              <div><span>受益人 MoM</span><b className={displayedBeneficiariesMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedBeneficiariesMom)}</b><DataBadge source={productMetric?.beneficiariesMom == null ? "mock" : "real"} /></div>
-              <div><span>定期定額</span><b>{mockDca.toLocaleString("zh-TW")} 萬</b><DataBadge source="mock" /></div>
-              <div><span>定期定額 MoM</span><b className={displayedRecurringMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedRecurringMom)}</b><DataBadge source={productMetric?.recurringInvestmentMom == null ? "mock" : "real"} /></div>
-              <div><span>淨申購</span><b className={displayedNetSubscription < 0 ? styles.negative : styles.positive}>{formatNet(displayedNetSubscription)}</b><DataBadge source={productMetric?.netSubscription == null ? "mock" : "real"} /></div>
-              <div><span>配息頻率</span><b>{mockDividendFrequency}</b><DataBadge source="mock" /></div>
+              <div><span>AUM</span><b>{formatAum(displayedAum)}</b></div>
+              <div><span>AUM MoM</span><b className={displayedAumMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedAumMom)}</b></div>
+              <div><span>受益人數</span><b>{mockBeneficiaries.toLocaleString("zh-TW")}</b></div>
+              <div><span>受益人 MoM</span><b className={displayedBeneficiariesMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedBeneficiariesMom)}</b></div>
+              <div><span>定期定額</span><b>{mockDca.toLocaleString("zh-TW")} 萬</b></div>
+              <div><span>定期定額 MoM</span><b className={displayedRecurringMom < 0 ? styles.negative : styles.positive}>{formatPercent(displayedRecurringMom)}</b></div>
+              <div><span>淨申購</span><b className={displayedNetSubscription < 0 ? styles.negative : styles.positive}>{formatNet(displayedNetSubscription)}</b></div>
+              <div><span>配息頻率</span><b>{mockDividendFrequency}</b></div>
             </div>
           </section>
 
           <div className={styles.twoColumn}>
             <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>04｜八大搜尋面向</span><h2>正式 Regional 涵蓋率</h2></div><DataBadge source="real" /></div>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>04｜八大搜尋面向</span><h2>Regional 涵蓋率</h2></div></div>
               <div className={styles.facetGrid}>
                 {facetSummaries.map((item, index) => <button key={item.facet} className={`${activeFacet === item.facet ? styles.facetActive : ""} ${item.partial === 0 ? styles.facetUnavailable : ""}`} onClick={() => { setSelectedFacet(item.facet); setSelectedProductKeyword(""); }}><span>{String(index + 1).padStart(2, "0")}</span><b>{item.facet}</b><small>{item.available}/{item.rows.length} 個詞至少三都有資料{item.available === 0 && item.partial > 0 ? `；${item.partial} 個僅部分可用` : ""}</small></button>)}
               </div>
             </section>
 
             <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>05｜面向 × 關鍵字</span><h2>{activeFacet}</h2></div>{activeProductKeyword && <CoverageBadge count={activeProductKeyword.availableCount} quality={activeProductKeyword.regionalStatus} />}</div>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>05｜面向 × 關鍵字</span><h2>{activeFacet}</h2></div></div>
               <label className={styles.fieldLabel}>關鍵字
                 <select className={styles.selectWide} value={activeProductKeyword?.keyword ?? ""} onChange={(event) => setSelectedProductKeyword(event.target.value)}>
                   {activeFacetRows.map((row) => <option key={row.keyword} value={row.keyword}>{row.keyword}｜{row.availableCount}/6 都</option>)}
@@ -811,17 +789,17 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
           </div>
 
           <section className={styles.sectionCard}>
-            <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>06｜互動城市洞察</span><h2>{selectedProductCity}｜搜尋需求證據</h2></div><DataBadge source="real" /></div>
+            <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>06｜互動城市洞察</span><h2>{selectedProductCity}｜搜尋需求證據</h2></div></div>
             <div className={styles.cityInsightLayout}>
               <div className={styles.citySummary}><span>目前最高面向</span><strong>{cityTopFacet}</strong><p>{cityEvidence.length ? facetAdvice(cityTopFacet) : "此城市沒有可比較的商品關鍵字，請切換城市或商品。"}</p><button onClick={() => onToast(`已建立「${activeProduct?.code} × ${selectedProductCity}」行銷 brief`)} disabled={!cityEvidence.length}>建立地區行銷 brief ↗</button></div>
               <div className={styles.evidenceList}>{cityEvidence.length ? cityEvidence.map(({ row, value }) => <button key={`${row.facet}-${row.keyword}`} onClick={() => { setSelectedFacet(row.facet); setSelectedProductKeyword(row.keyword); }}><span><b>{row.keyword}</b><small>{row.facet}｜{row.stage}｜{row.availableCount}/6 都</small></span><strong>{formatRegion(value)}</strong></button>) : <div className={styles.listEmpty}>此城市暫無正式 Regional 證據。</div>}</div>
             </div>
-            <p className={styles.dataNote}>Regional Interest 取自「已抓完」附件，共 {cathayRows.length.toLocaleString("zh-TW")} 筆規格；附件沒有 CMoney 指標欄位。商品基本面可匹配時取自既有 ETF 商品 JSON，其餘基本面欄位才使用示意資料並逐欄標示。</p>
+            <p className={styles.dataNote}>Regional Interest 取自附件，共 {cathayRows.length.toLocaleString("zh-TW")} 筆規格；附件沒有 CMoney 指標欄位。商品基本面可匹配時取自既有 ETF 商品 JSON，其餘欄位使用展示值。</p>
           </section>
         </>
       )}
 
-      <footer className={styles.methodology}><b>資料判讀：</b>Recent_Z ≥ 2 強勢升溫｜≥ 1 近期升溫｜-1 &lt; Z &lt; 1 觀察中｜≤ -1 降溫。Z-score 與 Regional Interest 是不同維度；Regional 僅比較同一關鍵字在六都的相對分布，缺值不補 0，「&lt;1」不視為缺值。</footer>
+      <footer className={styles.methodology}><b>資料判讀：</b>Recent_Z ≥ 2 強勢升溫｜≥ 1 近期升溫｜-1 &lt; Z &lt; 1 觀察中｜≤ -1 降溫。Z-score 與 Regional Interest 是不同維度；Regional 僅比較同一關鍵字在六都的相對分布。</footer>
 
       {drawerGroup && (
         <div className={styles.drawerOverlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDrawerGroup(null); }}>
@@ -838,7 +816,7 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
                   <div><span>2026 Mean</span><b>{formatMean(activeDrawerRow.mean2026)}</b></div>
                   <div><span>近 3 月 Mean</span><b>{formatMean(activeDrawerRow.recentMean)}</b></div>
                 </div>
-                <div className={styles.drawerMeta}><span>{activeDrawerRow.stage}</span><span>{activeDrawerRow.attribute}</span>{drawerRegional ? <CoverageBadge count={drawerRegional.availableCount} quality={drawerRegional.quality} /> : <CoverageBadge count={0} quality="無 Regional 匹配" />}</div>
+                <div className={styles.drawerMeta}><span>{activeDrawerRow.stage}</span><span>{activeDrawerRow.attribute}</span></div>
                 <section className={styles.drawerSection}>
                   <div><h3>最近 26 週趨勢</h3><small>既有 trends.json 週頻序列</small></div>
                   {!activeTrend && <div className={styles.drawerLoading}>讀取週頻趨勢…</div>}

@@ -275,7 +275,6 @@ export default function EtfProductTable() {
           <h2>ETF 市場話題觀察</h2>
           <p>追蹤各檔 ETF 搜尋關注度、產品規模、資金流向、績效與事件資訊。</p>
         </div>
-        <div className={styles.updateDate}><span>資料更新日</span><b>{source.updatedAt.replaceAll("-", "/")}</b></div>
       </header>
 
       <div className={styles.controls}>

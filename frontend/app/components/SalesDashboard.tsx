@@ -431,10 +431,8 @@ export default function SalesDashboard() {
           <p>先判讀市場搜尋，再準備客戶溝通，最後回到國泰產品與同類市場查找，將三件工作放在同一條清楚路徑。</p>
           <div className={styles.introNotes}>
             <span>百分位只代表各字詞／產品相對自身歷史位置</span>
-            <span className={styles.estimateNote}>多期間狀態 · 展示推估</span>
           </div>
         </div>
-        <div className={styles.syncBadge}><i /><span>週資料已同步</span><b>{source.updatedAt.replaceAll("-", "/")}</b></div>
       </section>
 
       <nav className={styles.pageTabs} aria-label="業務工作頁">
@@ -450,7 +448,7 @@ export default function SalesDashboard() {
       </nav>
 
       {page === "market" && (
-        <section className={`${styles.workSection} ${styles.greenTop}`}>
+        <section className={styles.workSection}>
           <header className={styles.sectionHeader}>
             <div><span>MARKET LISTENING</span><h2>市場搜尋動態</h2><p>先看四大面向目前位於自身歷史的什麼位置，再直接往下辨認本週轉折與單一字詞走勢。</p></div>
             <div className={styles.readPath}>整體狀態 <i>→</i> 本週轉折 <i>→</i> 字詞細看</div>
@@ -492,7 +490,7 @@ export default function SalesDashboard() {
           </div>
           <div className={styles.pagination}><span>共 {marketKeywords.length} 組結果</span><div><button type="button" disabled={safeMarketPage === 1} onClick={() => setMarketPage(value => Math.max(1, value - 1))}>上一頁</button><b>{safeMarketPage} / {marketTotalPages}</b><button type="button" disabled={safeMarketPage === marketTotalPages} onClick={() => setMarketPage(value => Math.min(marketTotalPages, value + 1))}>下一頁</button></div></div>
 
-          <div className={styles.subsectionHeading}><div><span>THIS WEEK</span><h3>本週轉折雷達</h3><p>用同一批資料的展示旗標辨識「剛發生的變化」，正式串接後直接替換為整合資料中的 Flag。</p></div><span className={styles.estimatePill}>展示推估</span></div>
+          <div className={styles.subsectionHeading}><div><span>THIS WEEK</span><h3>本週轉折雷達</h3><p>用同一批資料的展示旗標辨識「剛發生的變化」，正式串接後直接替換為整合資料中的 Flag。</p></div></div>
           <div className={styles.turningGrid}>
             {turningGroups.map(group => (
               <article key={group.title}><header><span>{group.title}</span><b>{group.items.length}</b></header><p>{group.note}</p><div>{group.items.slice(0, 4).map(keyword => <button type="button" key={keyword.id} onClick={() => { setDimension("ALL"); setMarketFilter("ALL"); setMarketQuery(""); setSelectedKeywordId(keyword.id); document.getElementById("keyword-detail")?.scrollIntoView({ behavior: "smooth" }); }}><span>{keyword.name}</span><b>{formatPercentile(keyword.analysis.percentile)}</b></button>)}{group.items.length === 0 && <small>本週尚無符合訊號</small>}</div></article>
@@ -511,7 +509,7 @@ export default function SalesDashboard() {
       )}
 
       {page === "questions" && (
-        <section className={`${styles.workSection} ${styles.orangeTop}`}>
+        <section className={styles.workSection}>
           <header className={styles.sectionHeader}>
             <div><span>SALES ENABLEMENT</span><h2>客戶問題與主題探索</h2><p>把「客戶可能會問什麼」和「題材目前處於什麼階段」放在一起，支援理專教育、客說會與 FAQ 準備。</p></div>
             <div className={styles.readPath}>客戶問題 <i>→</i> 主題深挖 <i>→</i> 生命週期</div>
@@ -521,7 +519,7 @@ export default function SalesDashboard() {
             {questionSummaries.map(item => <button key={item.category} type="button" className={questionCategory === item.category ? styles.activeQuestion : ""} onClick={() => { setQuestionCategory(item.category); setQuestionQuery(""); }}><span>{item.category}</span><b>{item.total}</b><small>{item.hot} 組位於80百分位以上</small></button>)}
           </div>
 
-          <div className={styles.subsectionHeading}><div><span>CUSTOMER QUESTIONS</span><h3>客戶問題雷達</h3><p>目前分類由搜尋字詞與四大面向產生展示資料；正式串接後改讀「客戶問題Flag／客戶問題分類」。</p></div><span className={styles.estimatePill}>展示分類</span></div>
+          <div className={styles.subsectionHeading}><div><span>CUSTOMER QUESTIONS</span><h3>客戶問題雷達</h3><p>目前分類由搜尋字詞與四大面向產生展示資料；正式串接後改讀「客戶問題Flag／客戶問題分類」。</p></div></div>
           <div className={styles.controlsBar}>
             <div className={styles.segmented}>{PERIODS.map(item => <button key={item.key} type="button" className={period === item.key ? styles.activeControl : ""} onClick={() => changePeriod(item.key)}>{item.label}</button>)}</div>
             <label className={styles.searchBox}>⌕<input value={questionQuery} onChange={event => setQuestionQuery(event.target.value)} placeholder={`搜尋「${questionCategory}」內的問題`} /></label>
@@ -543,7 +541,7 @@ export default function SalesDashboard() {
       )}
 
       {page === "products" && (
-        <section className={`${styles.workSection} ${styles.greenTop}`}>
+        <section className={styles.workSection}>
           <header className={styles.sectionHeader}>
             <div><span>OWN PRODUCT INTELLIGENCE</span><h2>國泰 ETF 產品雷達</h2><p>先看國泰 ETF 相對自身歷史的關注位置，再點選單一產品查看同分類市場是否同步變化。</p></div>
             <div className={styles.readPath}>國泰主表 <i>→</i> 點選產品 <i>→</i> 同類市場</div>

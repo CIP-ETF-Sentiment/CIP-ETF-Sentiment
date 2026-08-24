@@ -184,7 +184,6 @@ export default function CipDataSection() {
   const [selectedSlug,setSelectedSlug] = useState(categories[0]?.slug ?? "active_etf");
   const [trends,setTrends] = useState<TrendSeries | null>(null);
   const [trendError,setTrendError] = useState("");
-  const selected = categories.find(category => category.slug===selectedSlug) ?? categories[0];
 
   useEffect(() => {
     fetch("/api/category-trends")
@@ -202,13 +201,13 @@ export default function CipDataSection() {
 
   return <>
     <section className="market-intelligence">
-      <div className="section-heading market-heading"><div><span className="eyebrow">CIP 市場心聲 · LIVE DATA</span><h2>收集市場說出的心裡話</h2><p>五大 ETF 分類、Z-score 與週趨勢均直接使用 CIP-ETF-Sentiment 資料。</p></div><span className="source-pill">Google Trends · Taiwan</span></div>
+      <div className="section-heading market-heading"><div><span className="eyebrow">CIP 市場心聲 · LIVE DATA</span><h2>收集市場說出的心裡話</h2><p>五大 ETF 分類、Z-score 與週趨勢均直接使用 CIP-ETF-Sentiment 資料。</p></div></div>
       <div className="etf-category-tabs" aria-label="ETF 分類">
         {categories.map((category,index)=><button key={category.slug} className={selectedSlug===category.slug?"active":""} onClick={()=>selectCategory(category)}><i style={{background:CATEGORY_COLORS[index]}} /><span>{category.label}</span><b>{latestValue(trends,category.slug)?.toFixed(2) ?? "—"}</b></button>)}
       </div>
       <div className="market-story-grid">
         <article className="category-chart-card">
-          <div className="category-chart-title"><div><b>五大分類熱度趨勢</b><small>完整週頻資料 · 最多顯示近兩年</small></div><span>{selected?.label}高亮</span></div>
+          <div className="category-chart-title"><div><b>五大分類熱度趨勢</b><small>完整週頻資料 · 最多顯示近兩年</small></div></div>
           <div className="category-chart">{trends?<CategoryTrendCanvas trends={trends} selectedSlug={selectedSlug}/>:<div className="chart-state">{trendError || "正在讀取真實趨勢…"}</div>}</div>
           <div className="category-mini-legend">{categories.map((category,index)=><button key={category.slug} className={selectedSlug===category.slug?"active":""} onClick={()=>selectCategory(category)}><i style={{background:CATEGORY_COLORS[index]}} />{category.label.replace("ETF","")}</button>)}</div>
         </article>

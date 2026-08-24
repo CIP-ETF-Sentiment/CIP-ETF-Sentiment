@@ -7,7 +7,6 @@
   margin-top: 24px;
   overflow: hidden;
   border: 1px solid #e2e5e6;
-  border-top: 6px solid var(--green);
   border-radius: 28px;
   background: #fff;
   box-shadow: 0 14px 34px rgba(31, 47, 39, .055);
@@ -23,10 +22,6 @@
 
 .header h2 { margin: 0; color: #15191b; font-size: 29px; letter-spacing: -.03em; }
 .header p { margin: 7px 0 0; color: #6f7873; font-size: var(--type-body); line-height: 1.6; }
-.updateDate { flex: 0 0 auto; display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border: 1px solid #dce6da; border-radius: 9px; background: #f5faf3; }
-.updateDate span { color: #707872; font-size: var(--type-min); }
-.updateDate b { color: #315f28; font-size: var(--type-body); }
-
 .controls {
   display: grid;
   grid-template-columns: minmax(210px, 1.25fr) repeat(4, minmax(125px, .8fr)) auto;
@@ -204,7 +199,6 @@
   .section { padding: 20px 16px; border-radius: 20px; }
   .header { display: block; }
   .header h2 { font-size: 24px; }
-  .updateDate { width: fit-content; margin-top: 14px; }
   .controls { grid-template-columns: 1fr 1fr; padding: 14px; }
   .search { grid-column: 1 / -1; }
   .clearButton { grid-column: 1 / -1; }
@@ -235,4 +229,3 @@
   .drawerOverlay,
   .drawer { animation: none; }
 }
-
