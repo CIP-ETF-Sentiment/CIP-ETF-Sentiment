@@ -653,9 +653,55 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
             </div>
           </section>
 
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeader}>
+              <div><span className={styles.sectionNo}>02｜五類 ETF 機會總覽</span><h2>各類近期最強的共同群組</h2></div>
+              <div className={styles.sourceLegend}><DataBadge source="real" />Recent_Z 主檔；類別色只作辨識，橘、綠維持主要操作色</div>
+            </div>
+            <div className={styles.categoryGrid}>
+              {categorySummaries.map((item) => (
+                <button key={item.category} className={`${styles.categoryCard} ${category === item.category ? styles.categoryCardActive : ""}`} style={{ borderTopColor: CATEGORY_ACCENTS[item.category] } as CSSProperties} onClick={() => { setCategory(item.category); setSelectedGroup("全部分析群組"); setSelectedKeyword(""); setDrawerGroup(null); }}>
+                  <span>{item.category} ETF</span><strong>{item.bestGroup}</strong><small>前五升溫詞平均 {formatScore(item.score)}</small><span className={styles.cardCount}>{item.validCount} 個有效詞</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div className={styles.twoColumn}>
+            <section className={styles.sectionCard}>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>03｜共同分析群組</span><h2>{category}｜點擊查看群組明細</h2></div></div>
+              <div className={styles.groupList}>
+                {groupSummaries.map((item, index) => (
+                  <button key={item.group} className={`${styles.groupRow} ${selectedGroup === item.group ? styles.groupRowActive : ""}`} onClick={() => { setSelectedGroup(item.group); setSelectedKeyword(""); setDrawerGroup(item.group); setDrawerKeyword(item.topKeyword); }}>
+                    <span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span>
+                    <span className={styles.groupName}><b>{item.group}</b><small>{item.thresholdCount}/{item.count} 個達門檻｜{item.regionalCount} 個可看地區</small></span>
+                    <i><span style={{ width: `${Math.max(4, Math.min(100, ((item.score + 1) / 4) * 100))}%` }} /></i>
+                    <strong>{formatScore(item.score)}</strong><span className={styles.openHint}>明細 ›</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className={styles.sectionCard}>
+              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>04｜投資人需求四階段</span><h2>{category}｜需求落在哪一階段？</h2></div></div>
+              <div className={styles.stageFlow}>
+                {stageSummaries.map((item, index) => (
+                  <article className={styles.stageCard} key={item.stage}>
+                    <span>STEP {index + 1}</span><h3>{item.stage.replace(/^\d+\s/, "")}</h3>
+                    <div className={styles.stageScore}>{formatScore(item.score)}</div>
+                    <p>{stageDescription(item.stage)}</p>
+                    <div className={styles.stageKeywords}>{item.topRows.map((row) => <button key={row.keyword} onClick={() => { setDrawerGroup(row.group); setDrawerKeyword(row.keyword); }}>{row.keyword}</button>)}</div>
+                    <small>{item.warmCount}/{item.count} 個詞達目前門檻</small>
+                  </article>
+                ))}
+              </div>
+              <div className={styles.diagnosis}><b>使用方式：</b>先用升溫階段決定內容題型，再開啟群組明細確認歷史基準、近期均值與是否有週頻曲線；沒有週頻序列時不以假曲線補值。</div>
+            </section>
+          </div>
+
           <section className={`${styles.sectionCard} ${styles.filterPanel}`}>
             <div className={styles.sectionHeader}>
-              <div><span className={styles.sectionNo}>02｜篩選與資料涵蓋率</span><h2>先定義要觀察的訊號</h2></div>
+              <div><span className={styles.sectionNo}>05｜篩選與資料涵蓋率</span><h2>先定義要觀察的訊號</h2></div>
               <span className={styles.updatePill}>附件整合主檔 · 缺值不補 0</span>
             </div>
             <div className={styles.filterGrid}>
@@ -685,52 +731,6 @@ export default function MarketingDeck({ onToast }: { onToast: (message: string) 
               <span><b>{categoryZRows.length}</b> 有效 Recent_Z</span><span><b>{joinedRegionalRows.length}</b> 正確類別匹配</span><span><b>{safeNationalCount}</b> 至少三都有資料</span><span><b>{filteredNationalRows.length}</b> 符合目前篩選</span>
             </div>
           </section>
-
-          <section className={styles.sectionCard}>
-            <div className={styles.sectionHeader}>
-              <div><span className={styles.sectionNo}>03｜五類 ETF 機會總覽</span><h2>各類近期最強的共同群組</h2></div>
-              <div className={styles.sourceLegend}><DataBadge source="real" />Recent_Z 主檔；類別色只作辨識，橘、綠維持主要操作色</div>
-            </div>
-            <div className={styles.categoryGrid}>
-              {categorySummaries.map((item) => (
-                <button key={item.category} className={`${styles.categoryCard} ${category === item.category ? styles.categoryCardActive : ""}`} style={{ borderTopColor: CATEGORY_ACCENTS[item.category] } as CSSProperties} onClick={() => { setCategory(item.category); setSelectedGroup("全部分析群組"); setSelectedKeyword(""); setDrawerGroup(null); }}>
-                  <span>{item.category} ETF</span><strong>{item.bestGroup}</strong><small>前五升溫詞平均 {formatScore(item.score)}</small><span className={styles.cardCount}>{item.validCount} 個有效詞</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <div className={styles.twoColumn}>
-            <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>04｜共同分析群組</span><h2>{category}｜點擊查看群組明細</h2></div></div>
-              <div className={styles.groupList}>
-                {groupSummaries.map((item, index) => (
-                  <button key={item.group} className={`${styles.groupRow} ${selectedGroup === item.group ? styles.groupRowActive : ""}`} onClick={() => { setSelectedGroup(item.group); setSelectedKeyword(""); setDrawerGroup(item.group); setDrawerKeyword(item.topKeyword); }}>
-                    <span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span>
-                    <span className={styles.groupName}><b>{item.group}</b><small>{item.thresholdCount}/{item.count} 個達門檻｜{item.regionalCount} 個可看地區</small></span>
-                    <i><span style={{ width: `${Math.max(4, Math.min(100, ((item.score + 1) / 4) * 100))}%` }} /></i>
-                    <strong>{formatScore(item.score)}</strong><span className={styles.openHint}>明細 ›</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className={styles.sectionCard}>
-              <div className={styles.sectionHeader}><div><span className={styles.sectionNo}>05｜投資人需求四階段</span><h2>{category}｜需求落在哪一階段？</h2></div></div>
-              <div className={styles.stageFlow}>
-                {stageSummaries.map((item, index) => (
-                  <article className={styles.stageCard} key={item.stage}>
-                    <span>STEP {index + 1}</span><h3>{item.stage.replace(/^\d+\s/, "")}</h3>
-                    <div className={styles.stageScore}>{formatScore(item.score)}</div>
-                    <p>{stageDescription(item.stage)}</p>
-                    <div className={styles.stageKeywords}>{item.topRows.map((row) => <button key={row.keyword} onClick={() => { setDrawerGroup(row.group); setDrawerKeyword(row.keyword); }}>{row.keyword}</button>)}</div>
-                    <small>{item.warmCount}/{item.count} 個詞達目前門檻</small>
-                  </article>
-                ))}
-              </div>
-              <div className={styles.diagnosis}><b>使用方式：</b>先用升溫階段決定內容題型，再開啟群組明細確認歷史基準、近期均值與是否有週頻曲線；沒有週頻序列時不以假曲線補值。</div>
-            </section>
-          </div>
 
           <div className={styles.mapColumns}>
             <section className={styles.sectionCard}>
