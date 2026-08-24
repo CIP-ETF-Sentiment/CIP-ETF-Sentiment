@@ -4,6 +4,7 @@ import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "
 import AgentChat from "./components/AgentChat";
 import CipDataSection from "./components/CipDataSection";
 import MarketingDeck from "./components/MarketingDeck";
+import SalesDashboard from "./components/SalesDashboard";
 
 type Department = "marketing" | "sales" | "product";
 type Algorithm = "composite" | "heat" | "growth" | "predict";
@@ -409,6 +410,7 @@ export default function Home() {
         </header>
 
         <div className="content">
+          {department === "marketing" ? <MarketingDeck onToast={showToast} /> : department === "sales" ? <SalesDashboard /> : <>
           <section className="mode-tabs" aria-label="主要視圖">
             <button className="active">{currentDepartment.label}決策台</button>
             <button onClick={()=>document.getElementById("trend-map")?.scrollIntoView({behavior:"smooth"})}>關鍵字全景</button>
@@ -459,12 +461,13 @@ export default function Home() {
               <aside className="insight-panel">
                 <div className="insight-top"><span className="tag">{selected.category}</span><small>INSIGHT / 01</small></div><h3>{selected.name}</h3><p className="insight-summary">{selected.custom?"新關鍵字已加入追蹤清單，串接資料庫後將自動取得 Google Trends 指數。":selected.growth>50?"搜尋動能正快速升溫，適合先建立內容卡位，並觀察是否延續兩個週期。":selected.heat>30?"目前仍有明顯搜尋需求，適合作為比較頁、業務話術與搜尋廣告的主要入口。":"屬於長尾或事件型訊號，建議搭配產品檔期觀察，不單獨重押預算。"}</p>
                 <div className="insight-metrics"><div><span>近 13 週</span><b>{selected.heat}</b></div><div><span>最新指數</span><b>{selected.latest}</b></div><div><span>動能</span><b className={selected.growth>=0?"positive":"negative"}>{selected.growth>=0?"+":""}{selected.growth}%</b></div></div>
-                <div className="signal-list"><div><i className="signal green" /><span><b>搜尋意圖</b><small>{selected.name.includes("績效")?"驗證型":selected.name.includes("持股")||selected.name.includes("換股")?"研究型":"探索型"}</small></span></div><div><i className="signal yellow" /><span><b>建議內容</b><small>{selected.category==="同業"?"同業比較卡":selected.category==="洞察"?"深度解讀":"新手選擇指南"}</small></span></div><div><i className="signal blue" /><span><b>優先渠道</b><small>{department==="marketing"?"FB + Threads":department==="sales"?"業務話術庫":"產品情報站"}</small></span></div></div>
+                <div className="signal-list"><div><i className="signal green" /><span><b>搜尋意圖</b><small>{selected.name.includes("績效")?"驗證型":selected.name.includes("持股")||selected.name.includes("換股")?"研究型":"探索型"}</small></span></div><div><i className="signal yellow" /><span><b>建議內容</b><small>{selected.category==="同業"?"同業比較卡":selected.category==="洞察"?"深度解讀":"新手選擇指南"}</small></span></div><div><i className="signal blue" /><span><b>優先渠道</b><small>產品情報站</small></span></div></div>
                 <button className="primary-action" onClick={()=>showToast(`已將「${selected.name}」加入下月策略`)}>加入下月策略 <span>＋</span></button>
               </aside>
             </div>
             <p className="data-disclaimer">Google Trends 指數為 0–100 的相對搜尋熱度，不等同實際搜尋量；跨字詞比較應以共同基準詞校正。本 MVP 依附檔週頻資料彙整，資料截至 2026/08/09。</p>
           </section>
+        </>}
         </div>
       </section>
 
